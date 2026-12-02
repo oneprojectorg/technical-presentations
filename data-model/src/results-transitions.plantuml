@@ -1,0 +1,82 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "decision_process_results" as process_results <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  executed_at : timestamptz
+  * success : bool
+  error_message : text
+  * selected_count : int
+  * voter_count : int
+  pipeline_config : jsonb
+}
+
+entity "decision_process_result_selections" as result_selections <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_result_id : uuid <<FK, cascade>>
+  * proposal_id : uuid <<FK, cascade>>
+  selection_rank : int
+  allocated : numeric
+  --
+  unique (result, proposal)
+}
+
+entity "decision_transition_history" as transition_history <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  from_state_id : varchar
+  * to_state_id : varchar
+  transition_data : jsonb
+  selection_confirmed_at : timestamptz
+  triggered_by_profile_id : uuid <<FK, set null>>
+  * transitioned_at : timestamptz
+  --
+  unique (process_instance_id, id)
+}
+
+entity "decision_transition_proposals" as transition_proposals <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * transition_history_id : uuid
+  * proposal_id : uuid
+  * proposal_history_id : uuid
+  metadata : jsonb — points, position, cost
+  --
+  <<FK (process, transition) → history>>
+  <<FK (process, proposal) → proposals>>
+  <<FK (process, proposal, version) →\n    proposal_history>>
+  unique (transition, proposal)
+}
+
+entity "decision_process_instances" as process_instances <<context>>
+entity "decision_proposals" as proposals <<context>>
+entity "decision_proposal_history" as proposal_history <<context>>
+entity "profiles" as profiles <<context>>
+
+process_results }o--|| process_instances : tally runs
+process_results ||--o{ result_selections : winners
+result_selections }o--|| proposals
+transition_history }o--|| process_instances : what happened
+transition_history }o--o| profiles : triggered by
+transition_history ||--o{ transition_proposals : carried forward
+transition_proposals }o--|| proposals
+transition_proposals }o--|| proposal_history : exact version
+@enduml

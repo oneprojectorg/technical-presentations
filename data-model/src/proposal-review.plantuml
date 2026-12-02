@@ -1,0 +1,84 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "decision_proposal_review_assignments" as review_assignments <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * proposal_id : uuid <<FK, cascade>>
+  * reviewer_profile_id : uuid <<FK, cascade>>
+  * phase_id : varchar
+  assigned_proposal_history_id : uuid\n    <<FK history, set null>>
+  * status : pending | in_progress |\n    awaiting_author_revision |\n    ready_for_re_review | completed
+  assigned_at : timestamptz
+  completed_at : timestamptz
+  --
+  unique (process, proposal, reviewer, phase)
+}
+
+entity "decision_proposal_reviews" as proposal_reviews <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * assignment_id : uuid <<FK, cascade, unique>>
+  * state : draft | submitted
+  * review_data : jsonb — rubric scores
+  overall_comment : text
+  submitted_at : timestamptz
+  reviewed_proposal_history_id : uuid\n    <<FK history, set null>>
+}
+
+entity "decision_proposal_review_requests" as review_requests <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * assignment_id : uuid <<FK, cascade>>
+  * state : requested | resubmitted |\n    resolved | cancelled
+  * request_comment : text
+  response_comment : text
+  requested_proposal_history_id : uuid\n    <<FK history, set null>>
+  responded_proposal_history_id : uuid\n    <<FK history, set null>>
+  requested_at, responded_at, resolved_at
+}
+
+entity "decision_category_reviewers" as category_reviewers <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * taxonomy_term_id : uuid <<FK, cascade>>
+  * reviewer_profile_id : uuid <<FK, cascade>>
+  phase_id : varchar — null = instance-wide
+  * data : jsonb
+  --
+  unique (process, term, reviewer, phase)
+}
+
+entity "decision_proposals" as proposals <<context>>
+entity "decision_proposal_history" as proposal_history <<context>>
+entity "decision_process_instances" as process_instances <<context>>
+entity "profiles" as profiles <<context>>
+entity "taxonomyTerms" as taxonomy_terms <<context>>
+
+review_assignments }o--|| process_instances
+review_assignments }o--|| proposals
+review_assignments }o--|| profiles : reviewer
+review_assignments }o--o| proposal_history : pinned version
+review_assignments ||--o| proposal_reviews : one rubric
+review_assignments ||--o{ review_requests : revision loop
+proposal_reviews }o--o| proposal_history : reviewed version
+review_requests }o--o| proposal_history : requested, responded
+category_reviewers }o--|| process_instances
+category_reviewers }o--|| taxonomy_terms
+category_reviewers }o--|| profiles : reviewer
+@enduml

@@ -1,0 +1,59 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "moderation_flags" as moderation_flags <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * item_type : proposal | post | user
+  * item_id : uuid <<no FK, polymorphic>>
+  * status : pending | flagged | confirmed |\n    dismissed | disputed
+  * source : automated | manual
+  scores : jsonb — per category, 0-1
+  reason : text
+  external_record_id : text
+  flagged_by_profile_id : uuid <<FK, set null>>
+  reviewed_at : timestamptz
+  --
+  unique open flag per (item_type, item_id)
+}
+
+entity "moderation_submissions" as moderation_submissions <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * item_type : proposal | post | user
+  * item_id : uuid <<no FK, polymorphic>>
+  * round_id : uuid — submission round
+  * media_id : text — 'text' or\n    attachment index
+  * verdict : pending | flagged | clear
+  scores : jsonb
+  reason : text
+  external_record_id : text
+  --
+  unique (item_type, item_id, media_id)
+}
+
+entity "decision_proposals" as proposals <<context>>
+entity "posts" as posts <<context>>
+entity "users" as users <<context>>
+entity "profiles" as profiles <<context>>
+
+moderation_flags .. proposals : item_id, no FK
+moderation_flags .. posts : item_id, no FK
+moderation_flags .. users : item_id, no FK
+moderation_flags }o--o| profiles : flagged by
+moderation_submissions .. proposals : item_id, no FK
+moderation_submissions .. posts : item_id, no FK
+@enduml

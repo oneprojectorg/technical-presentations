@@ -1,0 +1,73 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "profiles" as profiles <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * entity_type : org | individual |\n    proposal | decision | phase
+  * name : varchar
+  * slug : varchar <<unique>>
+  bio : text
+  mission : text
+  email : varchar
+  phone : varchar
+  website : varchar
+  address, city, state, postal_code
+  header_image_id : uuid <<FK storage.objects>>
+  avatar_image_id : uuid <<FK storage.objects>>
+  * search : tsvector <<generated>>
+}
+
+entity "individuals" as individuals <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * profile_id : uuid <<FK, cascade>>
+  pronouns : varchar
+}
+
+entity "organizations" as organizations <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * profile_id : uuid <<FK, cascade>>
+  domain : varchar
+  is_verified : bool
+  network_organization : bool
+  is_offering_funds : bool
+  is_receiving_funds : bool
+  accepting_applications : bool
+  * org_type : nonprofit | forprofit |\n    government | other
+}
+
+entity "users" as users <<context>>
+entity "profile_users" as profile_users <<context>>
+entity "decision_process_instances" as process_instances <<context>>
+entity "decision_proposals" as proposals <<context>>
+entity "posts" as posts <<context>>
+entity "storage.objects" as storage_objects <<context>>
+entity "links" as links <<context>>
+entity "projects" as projects <<context>>
+
+profiles ||--o| individuals : individual profile
+profiles ||--o| organizations : org profile
+profiles ||--o| process_instances : decision profile
+profiles ||--o{ proposals : proposal profile
+profiles ||--o{ posts : authors
+profiles }o--o| storage_objects : avatar, header
+profiles ||--o{ profile_users : members
+users }o--o| profiles : current profile
+organizations ||--o{ links
+organizations ||--o{ projects
+@enduml

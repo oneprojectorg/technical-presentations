@@ -1,0 +1,61 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "posts" as posts <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * content : text
+  parent_post_id : uuid <<FK posts, cascade>>
+  root_post_id : uuid <<FK posts, cascade>>\n    top of the thread
+  profile_id : uuid <<FK, cascade>> — author
+  root_profile_id : uuid <<FK, cascade>>\n    read-access gate
+}
+
+entity "post_reactions" as post_reactions <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * post_id : uuid <<FK, cascade>>
+  * profile_id : uuid <<FK, cascade>>
+  * reaction_type : varchar
+  --
+  unique (post, profile, type)
+}
+
+entity "posts_to_profiles" as posts_to_profiles <<focus>> {
+  * post_id : uuid <<PK, FK, cascade>>
+  * profile_id : uuid <<PK, FK, cascade>>
+}
+
+entity "posts_to_organizations" as posts_to_organizations <<focus>> {
+  * organization_id : uuid <<PK, FK, cascade>>
+  * post_id : uuid <<PK, FK, cascade>>
+}
+
+entity "profiles" as profiles <<context>>
+entity "organizations" as organizations <<context>>
+entity "attachments" as attachments <<context>>
+
+posts }o--o| profiles : author
+posts }o--o| profiles : gate profile
+posts ||--o{ posts : replies
+posts ||--o{ post_reactions
+post_reactions }o--|| profiles
+posts ||--o{ posts_to_profiles : feeds
+posts_to_profiles }o--|| profiles
+posts ||--o{ posts_to_organizations : org feeds
+posts_to_organizations }o--|| organizations
+posts ||--o{ attachments
+@enduml

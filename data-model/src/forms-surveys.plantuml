@@ -1,0 +1,70 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "decision_form_schemas" as form_schemas <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * name : varchar
+  * schema : jsonb — JSON Schema
+}
+
+entity "custom_forms" as custom_forms <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * profile_id : uuid <<FK, cascade>>
+  * name : varchar
+  * schema : jsonb — JSON Schema
+}
+
+entity "custom_form_submissions" as custom_form_submissions <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * custom_form_id : uuid <<FK, cascade>>
+  * profile_id : uuid <<FK, cascade>>\n    target entity's profile
+  * data : jsonb
+}
+
+entity "decision_process_survey_responses" as survey_responses <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * internal_data : jsonb\n    no submitter FK — anonymous
+}
+
+entity "decision_process_survey_submitters" as survey_submitters <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * submitted_by_profile_id : uuid <<FK, cascade>>
+  --
+  unique (instance, profile)
+}
+
+entity "decision_process_instances" as process_instances <<context>>
+entity "decision_proposals" as proposals <<context>>
+entity "profiles" as profiles <<context>>
+
+form_schemas }o--|| process_instances : proposal templates
+proposals }o--o| form_schemas : filled against
+custom_forms }o--|| profiles : attached to
+custom_forms ||--o{ custom_form_submissions
+custom_form_submissions }o--|| profiles : about
+survey_responses }o--|| process_instances : answers
+survey_submitters }o--|| process_instances : who answered
+survey_submitters }o--|| profiles
+survey_responses .. survey_submitters : deliberately unlinked
+@enduml

@@ -1,0 +1,62 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "locations" as locations <<focus>> {
+  * id : uuid <<PK>>
+  --
+  name : varchar
+  * place_id : varchar <<unique>> — Google
+  address : text
+  plus_code : varchar
+  location : geometry(point, 4326)
+  country_code : varchar(2)
+  country_name : varchar
+  metadata : jsonb
+}
+
+entity "profiles_locations" as profiles_locations <<focus>> {
+  * profile_id : uuid <<PK, FK, cascade>>
+  * location_id : uuid <<PK, FK, cascade>>
+}
+
+entity "organizations_where_we_work" as where_we_work <<focus>> {
+  * organization_id : uuid <<PK, FK, cascade>>
+  * location_id : uuid <<PK, FK, cascade>>
+}
+
+entity "decision_boundaries" as decision_boundaries <<focus>> {
+  * id : uuid <<PK>>
+  --
+  profile_id : uuid <<FK, cascade>>\n    the decision's profile
+  * name : varchar — district name
+  taxonomy_term_id : uuid <<FK, set null>>
+  * boundary : multipolygon <<gist>>
+  metadata : jsonb
+  --
+  unique (profile, lower(name))
+}
+
+entity "profiles" as profiles <<context>>
+entity "organizations" as organizations <<context>>
+entity "taxonomyTerms" as taxonomy_terms <<context>>
+
+locations ||--o{ profiles_locations
+profiles_locations }o--|| profiles
+locations ||--o{ where_we_work
+where_we_work }o--|| organizations
+decision_boundaries }o--o| profiles : scoped to decision
+decision_boundaries }o--o| taxonomy_terms : auto-tags category
+@enduml
