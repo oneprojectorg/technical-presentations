@@ -107,7 +107,7 @@ the needs-action partial index.
 :::
 :::
 
-# PG Schema
+# PostgreSQL Schema
 
 [https://oneprojectorg.github.io/technical-presentations/notifications/notifications-storage.html#(3)](https://oneprojectorg.github.io/technical-presentations/notifications/notifications-storage.html#(3))
 

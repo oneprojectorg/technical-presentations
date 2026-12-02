@@ -1,5 +1,5 @@
 ---
-title: PG Schema for Conversations
+title: PostgreSQL Schema for Conversations
 author: Ivan Willig
 date: 2026-11-18
 description: A channel-agnostic storage schema for SMS and LLM conversations.

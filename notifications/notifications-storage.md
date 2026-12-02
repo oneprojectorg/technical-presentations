@@ -1,5 +1,5 @@
 ---
-title: PG Schema for Notifications
+title: PostgreSQL Schema for Notifications
 author: Ivan Willig
 date: 2026-11-13
 description: Reflections on notification
