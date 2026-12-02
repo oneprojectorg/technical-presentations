@@ -1,5 +1,5 @@
 ---
-title: PG Schema Tour
+title: PostgreSQL Schema Tour
 author: Ivan Willig
 date: 2026-12-02
 description: The Postgres data model, one section per slide, as entity diagrams, with a table index up front.
