@@ -1,0 +1,71 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "decisions_vote_drafts" as vote_drafts <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * profile_id : uuid <<FK, cascade>>
+  --
+  unique (instance, profile)
+}
+
+entity "decisions_vote_draft_proposals" as vote_draft_proposals <<focus>> {
+  * vote_draft_id : uuid <<PK, FK, cascade>>
+  * proposal_id : uuid <<PK, FK, cascade>>
+  --
+  rank : int
+  --
+  unique (draft, rank) where rank set
+}
+
+entity "decisions_vote_submissions" as vote_submissions <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * submitted_by_profile_id : uuid <<FK, cascade>>
+  * vote_data : jsonb\n    selections, costs, signature data
+  custom_data : jsonb
+  signature : text
+  --
+  unique (instance, submitted_by)
+}
+
+entity "decisions_vote_proposals" as vote_proposals <<focus>> {
+  * vote_submission_id : uuid <<PK, FK, cascade>>
+  * proposal_id : uuid <<PK, FK, cascade>>
+  --
+  rank : int — null when unranked
+  --
+  unique (submission, rank) where rank set
+}
+
+entity "decision_process_instances" as process_instances <<context>>
+entity "decision_proposals" as proposals <<context>>
+entity "profiles" as profiles <<context>>
+entity "decision_voter_enrolments" as voter_enrolments <<context>>
+
+vote_drafts }o--|| process_instances
+vote_drafts }o--|| profiles : one per voter
+vote_drafts ||--o{ vote_draft_proposals : ballot in progress
+vote_draft_proposals }o--|| proposals
+vote_submissions }o--|| process_instances
+vote_submissions }o--|| profiles : one per voter
+vote_submissions ||--o{ vote_proposals : final ballot
+vote_proposals }o--|| proposals
+voter_enrolments }o--|| process_instances : who may vote
+voter_enrolments }o--|| profiles
+@enduml

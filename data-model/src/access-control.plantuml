@@ -1,0 +1,65 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "access_roles" as access_roles <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * name : varchar
+  description : varchar
+  profile_id : uuid <<FK, cascade>>\n    null = global role
+  --
+  unique (name, profile_id)
+}
+
+entity "access_zones" as access_zones <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * name : varchar <<unique>>
+  description : varchar
+}
+
+entity "access_role_permissions_on_access_zones" as arpoaz <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * access_role_id : uuid <<FK, cascade>>
+  * access_zone_id : uuid <<FK, cascade>>
+  * permission : int\n    bitfield C=8 R=4 U=2 D=1
+  profile_id : uuid <<FK, cascade>>\n    null = global, set = override
+  --
+  unique (role, zone, profile)
+}
+
+entity "profileUser_to_access_roles" as pu_roles <<focus>> {
+  * profile_user_id : uuid <<PK, FK, cascade>>
+  * access_role_id : uuid <<PK, FK, cascade>>
+}
+
+entity "organizationUser_to_access_roles" as ou_roles <<context>>
+entity "profile_users" as profile_users <<context>>
+entity "organization_users" as organization_users <<context>>
+entity "profiles" as profiles <<context>>
+entity "profile_invites" as profile_invites <<context>>
+
+access_roles ||--o{ arpoaz : permissions
+access_zones ||--o{ arpoaz : per zone
+access_roles ||--o{ pu_roles : granted
+access_roles ||--o{ ou_roles : granted
+access_roles }o--o| profiles : scoped to
+arpoaz }o--o| profiles : override for
+pu_roles }o--|| profile_users
+ou_roles }o--|| organization_users
+profile_invites }o--|| access_roles : invites with role
+@enduml

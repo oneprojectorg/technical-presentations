@@ -1,0 +1,80 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "profile_invites" as profile_invites <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * email : varchar
+  * profile_id : uuid <<FK, cascade>>
+  * profile_entity_type : entity_type\n    denormalized
+  * access_role_id : uuid <<FK, cascade>>
+  invitee_profile_id : uuid <<FK, set null>>
+  * invited_by : uuid <<FK, cascade>>
+  message : text
+  notified_at : timestamptz
+  accepted_on : timestamptz\n    null = pending
+  --
+  unique (email, profile) where pending
+}
+
+entity "profile_requests" as profile_requests <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * request_profile_id : uuid <<FK, cascade>>
+  * target_profile_id : uuid <<FK, cascade>>
+  * status : pending | approved | rejected
+  --
+  unique (request, target)
+}
+
+entity "profile_relationships" as profile_relationships <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * source_profile_id : uuid <<FK, cascade>>
+  * target_profile_id : uuid <<FK, cascade>>
+  * relationship_type : following | likes
+  pending : bool
+  metadata : jsonb
+  --
+  unique (source, target, type)
+}
+
+entity "organization_relationships" as organization_relationships <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * source_organization_id : uuid <<FK, cascade>>
+  * target_organization_id : uuid <<FK, cascade>>
+  * relationship_type : varchar
+  pending : bool
+  metadata : jsonb
+  --
+  unique (source, target, type)
+}
+
+entity "profiles" as profiles <<context>>
+entity "organizations" as organizations <<context>>
+entity "access_roles" as access_roles <<context>>
+
+profile_invites }o--|| profiles : to join
+profile_invites }o--|| access_roles : with role
+profile_invites }o--o| profiles : invitee
+profile_requests }o--|| profiles : requester
+profile_requests }o--|| profiles : target
+profile_relationships }o--|| profiles : source
+profile_relationships }o--|| profiles : target
+organization_relationships }o--|| organizations : source
+organization_relationships }o--|| organizations : target
+@enduml

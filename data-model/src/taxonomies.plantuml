@@ -1,0 +1,66 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "taxonomies" as taxonomies <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * name : varchar <<unique>>
+  description : text
+  namespace_uri : varchar
+}
+
+entity "taxonomyTerms" as taxonomy_terms <<focus>> {
+  * id : uuid <<PK>>
+  --
+  taxonomy_id : uuid <<FK>>
+  * term_uri : varchar
+  facet : varchar
+  * label : varchar
+  definition : text
+  parent_id : uuid <<FK self>>
+  data : jsonb
+  --
+  unique (taxonomy, term_uri)
+}
+
+entity "organizations_terms" as organizations_terms <<focus>> {
+  * organization_id : uuid <<PK, FK, cascade>>
+  * taxonomy_term_id : uuid <<PK, FK, cascade>>
+}
+
+entity "individuals_terms" as individuals_terms <<focus>> {
+  * individual_id : uuid <<PK, FK, cascade>>
+  * taxonomy_term_id : uuid <<PK, FK, cascade>>
+}
+
+entity "organizations" as organizations <<context>>
+entity "individuals" as individuals <<context>>
+entity "organizations_strategies" as organizations_strategies <<context>>
+entity "decision_categories" as decision_categories <<context>>
+entity "decision_boundaries" as decision_boundaries <<context>>
+entity "decision_voter_enrolments" as voter_enrolments <<context>>
+
+taxonomies ||--o{ taxonomy_terms
+taxonomy_terms ||--o{ taxonomy_terms : parent
+taxonomy_terms ||--o{ organizations_terms
+organizations_terms }o--|| organizations
+taxonomy_terms ||--o{ individuals_terms
+individuals_terms }o--|| individuals
+taxonomy_terms ||--o{ organizations_strategies
+taxonomy_terms ||--o{ decision_categories : proposal categories
+taxonomy_terms ||--o{ decision_boundaries : district category
+taxonomy_terms ||--o{ voter_enrolments : voter district
+@enduml

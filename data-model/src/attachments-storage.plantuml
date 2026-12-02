@@ -1,0 +1,76 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "storage.buckets (Supabase)" as buckets <<focus>> {
+  * id : text <<PK>>
+  --
+  * name : text <<unique>>
+  public : bool
+  file_size_limit : bigint
+  allowed_mime_types : text[]
+}
+
+entity "storage.objects (Supabase)" as storage_objects <<focus>> {
+  * id : uuid <<PK>>
+  --
+  bucket_id : text
+  name : text
+  owner : uuid
+  metadata : jsonb
+  path_tokens : text[] <<generated>>
+  version : text
+  --
+  unique (bucket_id, name)
+}
+
+entity "attachments" as attachments <<focus>> {
+  * id : uuid <<PK>>
+  --
+  post_id : uuid <<FK, cascade>>
+  * storage_object_id : uuid <<FK, cascade>>
+  * file_name : text
+  * mime_type : text
+  file_size : bigint
+  uploaded_by : uuid <<FK org_users, cascade>>
+  profile_id : uuid <<FK, cascade>>
+}
+
+entity "decision_proposal_attachments" as proposal_attachments <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * proposal_id : uuid <<FK, cascade>>
+  * attachment_id : uuid <<FK, cascade>>
+  * uploaded_by : uuid <<FK profiles, cascade>>
+  --
+  unique (proposal, attachment)
+}
+
+entity "posts" as posts <<context>>
+entity "decision_proposals" as proposals <<context>>
+entity "profiles" as profiles <<context>>
+entity "users" as users <<context>>
+entity "resources" as resources <<context>>
+
+buckets ||--o{ storage_objects
+storage_objects ||--o{ attachments : file behind
+attachments }o--o| posts : on a post
+proposal_attachments }o--|| proposals
+proposal_attachments }o--|| attachments
+proposal_attachments }o--|| profiles : uploader
+users }o--o| storage_objects : avatar
+profiles }o--o| storage_objects : avatar, header
+resources }o--o| attachments : document payload
+@enduml

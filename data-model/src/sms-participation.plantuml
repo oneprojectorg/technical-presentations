@@ -1,0 +1,64 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "decision_phone_numbers" as phone_numbers <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * phone_number : varchar — E.164 check
+  * channel : sms | whatsapp
+  --
+  unique (instance, channel)
+  unique (number, channel)
+}
+
+entity "decision_chat_sessions" as chat_sessions <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * profile_id : uuid <<FK, cascade>>
+  phone_number_id : uuid <<FK, set null>>
+  page_cursor : int
+  reopened_at : timestamptz
+  --
+  unique (instance, profile)
+}
+
+entity "decision_voter_enrolments" as voter_enrolments <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * profile_id : uuid <<FK, cascade>>
+  taxonomy_term_id : uuid <<FK, set null>>
+  enrolled_at : timestamptz
+  --
+  unique (instance, profile)
+}
+
+entity "decision_process_instances" as process_instances <<context>>
+entity "profiles" as profiles <<context>>
+entity "taxonomyTerms" as taxonomy_terms <<context>>
+entity "auth.users" as auth_users <<context>>
+
+phone_numbers }o--|| process_instances : inbound line
+chat_sessions }o--|| process_instances
+chat_sessions }o--|| profiles : participant
+chat_sessions }o--o| phone_numbers : via line
+voter_enrolments }o--|| process_instances
+voter_enrolments }o--|| profiles
+voter_enrolments }o--o| taxonomy_terms : district
+profiles .. auth_users : SMS users sign in by phone
+@enduml

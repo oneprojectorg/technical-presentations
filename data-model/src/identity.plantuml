@@ -1,0 +1,86 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "auth.users (Supabase)" as auth_users <<focus>> {
+  * id : uuid <<PK>>
+  --
+  email : varchar
+  phone : text <<unique>>
+  email_confirmed_at : timestamptz
+  phone_confirmed_at : timestamptz
+  last_sign_in_at : timestamptz
+  * is_anonymous : bool
+}
+
+entity "users" as users <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * auth_user_id : uuid <<FK, cascade>>
+  username : varchar
+  name : varchar
+  email : varchar <<unique>>
+  about : text
+  title : varchar
+  avatar_image_id : uuid <<FK storage.objects>>
+  last_org_id : uuid <<FK, set null>>
+  profile_id : uuid <<FK, set null>>
+  current_profile_id : uuid <<FK, set null>>
+  tos : bool
+  privacy : bool
+  tos_accepted_on : timestamptz
+  privacy_accepted_on : timestamptz
+  onboarded_at : timestamptz
+  notification_preferences : jsonb
+}
+
+entity "profile_users" as profile_users <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * auth_user_id : uuid <<FK, cascade>>
+  name : varchar
+  email : varchar
+  about : text
+  * is_owner : bool
+  * profile_id : uuid <<FK, cascade>>
+}
+
+entity "organization_users" as organization_users <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * auth_user_id : uuid <<FK, cascade>>
+  name : varchar
+  * email : varchar
+  about : text
+  * organization_id : uuid <<FK, cascade>>
+}
+
+entity "auth.sessions" as auth_sessions <<context>>
+entity "profiles" as profiles <<context>>
+entity "organizations" as organizations <<context>>
+entity "storage.objects" as storage_objects <<context>>
+entity "allowList" as allow_list <<context>>
+
+auth_users ||--o| users : one app user
+auth_users ||--o{ profile_users : memberships
+auth_users ||--o{ organization_users : memberships
+auth_users ||--o{ auth_sessions
+users }o--o| profiles : profile / current profile
+users }o--o| organizations : last org
+users }o--o| storage_objects : avatar
+profile_users }o--|| profiles : member of
+organization_users }o--|| organizations : member of
+allow_list }o--o| organizations : login gate
+@enduml

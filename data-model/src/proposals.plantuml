@@ -1,0 +1,88 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "decision_proposals" as proposals <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * proposal_data : jsonb
+  status : draft | submitted | shortlisted |\n    under_review | approved | rejected |\n    duplicate | selected
+  * visibility : visible | hidden
+  * submitted_by_profile_id : uuid <<FK, cascade>>
+  * profile_id : uuid <<FK, cascade>>
+  last_edited_by_profile_id : uuid <<FK>>
+  short_code : int
+  form_schema_id : uuid <<FK, restrict>>
+  deleted_at : timestamptz
+  moderation_detached_at : timestamptz
+  --
+  unique (process_instance_id, id)
+  unique (process_instance_id, short_code)
+}
+
+entity "decision_proposal_history" as proposal_history <<focus>> {
+  * history_id : uuid <<PK>>
+  --
+  * id : uuid — the proposal
+  ... every proposal column ...
+  * valid_during : tstzrange
+  * history_created_at : timestamptz
+  --
+  unique (process, id, history_id)
+}
+
+entity "decision_proposal_relationships" as proposal_relationships <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid
+  * source_proposal_id : uuid
+  * target_proposal_id : uuid
+  * relationship_type : merged | developed
+  note : text
+  deleted_at : timestamptz
+  --
+  <<FK (process, source) → proposals>>
+  <<FK (process, target) → proposals>>
+  check source <> target
+  unique (source, target, type) live
+  unique (process, source) live merged
+}
+
+entity "decision_categories" as decision_categories <<focus>> {
+  * proposal_id : uuid <<PK, FK, cascade>>
+  * taxonomy_term_id : uuid <<PK, FK, cascade>>
+}
+
+entity "decision_process_instances" as process_instances <<context>>
+entity "profiles" as profiles <<context>>
+entity "decision_form_schemas" as form_schemas <<context>>
+entity "taxonomyTerms" as taxonomy_terms <<context>>
+entity "decision_proposal_attachments" as proposal_attachments <<context>>
+entity "decision_proposal_review_assignments" as review_assignments <<context>>
+entity "decisions_vote_proposals" as vote_proposals <<context>>
+
+proposals }o--|| process_instances
+proposals }o--|| profiles : submitted by
+proposals ||--|| profiles : own profile
+proposals }o--o| form_schemas : template
+proposals ||--o{ proposal_history : row versions
+proposals ||--o{ proposal_relationships : source / target
+proposals ||--o{ decision_categories
+decision_categories }o--|| taxonomy_terms
+proposals ||--o{ proposal_attachments
+proposals ||--o{ review_assignments
+proposals ||--o{ vote_proposals
+@enduml

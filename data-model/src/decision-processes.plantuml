@@ -1,0 +1,78 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+entity "decision_processes" as decision_processes <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * name : varchar
+  description : text
+  * process_schema : jsonb\n    phases, config, proposal template
+  * created_by_profile_id : uuid <<FK, cascade>>
+}
+
+entity "decision_process_instances" as process_instances <<focus>> {
+  * id : uuid <<PK>>
+  --
+  process_id : uuid <<FK, set null>>
+  * name : varchar
+  description : text
+  * instance_data : jsonb\n    budget, field values, phase dates
+  current_state_id : varchar
+  * owner_profile_id : uuid <<FK, cascade>>
+  steward_profile_id : uuid <<FK, set null>>
+  profile_id : uuid <<FK, cascade>>
+  status : draft | published |\n    completed | cancelled
+  * next_short_code : int
+  * search : tsvector <<generated>>
+}
+
+entity "decision_process_phases" as process_phases <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  * sort_order : int
+  * profile_id : uuid <<FK, cascade>>
+  * data : jsonb
+}
+
+entity "decision_process_transitions" as process_transitions <<focus>> {
+  * id : uuid <<PK>>
+  --
+  * process_instance_id : uuid <<FK, cascade>>
+  from_state_id : varchar
+  * to_state_id : varchar
+  from_phase_id : uuid <<FK, set null>>
+  to_phase_id : uuid <<FK, set null>>
+  * scheduled_date : timestamptz
+  completed_at : timestamptz
+}
+
+entity "profiles" as profiles <<context>>
+entity "decision_proposals" as proposals <<context>>
+entity "decision_transition_history" as transition_history <<context>>
+entity "decisions_vote_submissions" as vote_submissions <<context>>
+
+decision_processes ||--o{ process_instances : template for
+process_instances }o--|| profiles : owner, steward
+process_instances ||--o| profiles : own profile
+process_instances ||--o{ process_phases : phases
+process_phases }o--|| profiles : own profile
+process_instances ||--o{ process_transitions : scheduled
+process_transitions }o--o| process_phases : from / to
+process_instances ||--o{ proposals
+process_instances ||--o{ transition_history
+process_instances ||--o{ vote_submissions
+@enduml
