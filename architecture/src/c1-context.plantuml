@@ -1,0 +1,43 @@
+@startuml
+!include <C4/C4_Context>
+skinparam backgroundColor transparent
+HIDE_STEREOTYPE()
+
+UpdateElementStyle("person", $bgColor="#D7EBEF", $fontColor="#142426", $borderColor="#387582")
+UpdateElementStyle("system", $bgColor="#D7EBEF", $fontColor="#142426", $borderColor="#387582")
+UpdateElementStyle("external_system", $bgColor="#FAFBFB", $fontColor="#9AA3AF", $borderColor="#DEE0E1")
+skinparam ArrowColor #387582
+skinparam ArrowFontColor #142426
+
+Person(member, "Member", "Participates: proposals,\nvotes, posts")
+Person(steward, "Admin / steward", "Runs organizations and\ndecision processes")
+Person(smsUser, "SMS participant", "Takes part by\ntext message")
+
+System(common, "Common", "Participatory decision-making\nplatform")
+
+System_Ext(supabase, "Supabase", "Postgres, auth, storage,\nrealtime")
+System_Ext(inngest, "Inngest", "Durable function\norchestration")
+System_Ext(twilio, "Twilio", "SMS / WhatsApp")
+System_Ext(resend, "Resend", "Email")
+System_Ext(checkstep, "Checkstep", "Content moderation")
+System_Ext(deepl, "DeepL", "Translation")
+System_Ext(tiptap, "TipTap Cloud", "Collaborative documents")
+System_Ext(google, "Google Geocoding", "Addresses to points")
+System_Ext(posthog, "PostHog", "Analytics, logs,\nerror tracking")
+
+Rel(member, common, "uses", "browser")
+Rel(steward, common, "uses", "browser")
+Rel(smsUser, twilio, "texts")
+Rel(twilio, common, "inbound + status webhooks")
+Rel(common, twilio, "sends SMS / WhatsApp")
+Rel(common, resend, "sends email")
+Rel(resend, common, "status webhooks")
+Rel(common, checkstep, "submits content")
+Rel(checkstep, common, "verdict webhooks")
+Rel(common, deepl, "translates content")
+Rel(common, tiptap, "collaborative proposal editing")
+Rel(common, google, "geocodes proposal locations")
+Rel(common, posthog, "logs, metrics, events")
+Rel(common, supabase, "stores, authenticates,\nbroadcasts")
+Rel(common, inngest, "background jobs")
+@enduml

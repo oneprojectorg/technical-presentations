@@ -1,0 +1,61 @@
+@startuml
+skinparam backgroundColor transparent
+hide circle
+skinparam linetype ortho
+hide stereotype
+skinparam class {
+  BackgroundColor<<focus>> #D7EBEF
+  BorderColor<<focus>> #387582
+  FontColor<<focus>> #142426
+  AttributeFontColor<<focus>> #142426
+  BackgroundColor<<context>> #FAFBFB
+  BorderColor<<context>> #DEE0E1
+  FontColor<<context>> #9AA3AF
+  AttributeFontColor<<context>> #AAB0B1
+}
+
+class "decision router\n(@op/api)" as router <<context>>
+
+class "submitProposal\n(@op/common)" as submit <<focus>> {
+  load proposal + instance
+  assertProfileAccess(decisions: UPDATE)
+  assertProposalsAllowed(phase)
+  finalizeProposalSubmission()
+}
+
+class "finalizeProposalSubmission" as finalize <<focus>> {
+  db.transaction
+  lockProcessInstanceOrThrow()
+  assertProposalSubmittable()
+  resolveProposalTemplate()
+  normalizeProposalCategories()
+  shortCode = locked.nextShortCode
+  status = submitted
+}
+
+class "lockProcessInstanceOrThrow" as lock <<focus>> {
+  SELECT ... FOR UPDATE
+  race-free short codes
+}
+
+class "assertProfileAccess\n(access-zones)" as access <<context>>
+class "setProposalCategories" as categories <<context>>
+class "reconcileReviewAssignments" as reconcile <<context>>
+class "syncProposalProfileLocation" as location <<context>>
+class "getTipTapClient\n(@op/collab)" as tiptap <<context>>
+class "decision_proposals\n(@op/db)" as proposals <<context>>
+class "decision_process_instances\n(@op/db)" as instances <<context>>
+class "event_outbox → notifications" as outbox <<context>>
+
+router --> submit : tRPC procedure
+submit --> access
+submit --> finalize
+finalize --> lock
+lock --> instances
+finalize --> proposals : update in tx
+finalize --> categories
+finalize --> reconcile
+finalize --> location
+finalize --> tiptap : freeze document
+finalize --> outbox : proposal/submitted
+@enduml

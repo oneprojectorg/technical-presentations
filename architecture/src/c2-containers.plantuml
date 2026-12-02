@@ -1,0 +1,49 @@
+@startuml
+!include <C4/C4_Container>
+skinparam backgroundColor transparent
+HIDE_STEREOTYPE()
+
+UpdateElementStyle("person", $bgColor="#D7EBEF", $fontColor="#142426", $borderColor="#387582")
+UpdateElementStyle("container", $bgColor="#D7EBEF", $fontColor="#142426", $borderColor="#387582")
+UpdateElementStyle("external_system", $bgColor="#FAFBFB", $fontColor="#9AA3AF", $borderColor="#DEE0E1")
+UpdateBoundaryStyle($fontColor="#142426", $borderColor="#387582")
+skinparam ArrowColor #387582
+skinparam ArrowFontColor #142426
+
+Person(member, "Member")
+
+System_Boundary(common, "Common") {
+  Container(web, "Web app", "Next.js, React 19 (apps/app)", "App Router UI, RSC,\ntRPC client, @op/sense")
+  Container(api, "API server", "Next.js (apps/api) + @op/api", "tRPC routers, webhooks,\nservice layer @op/common")
+  Container(worker, "Workflow worker", "Inngest fns (services/workflows)", "outbox relay, notifications,\nphase transitions")
+  ContainerDb(pg, "Postgres", "Supabase", "@op/db Drizzle schema,\nevent outbox")
+  Container(auth, "Supabase Auth", "GoTrue", "sessions, email + phone OTP")
+  Container(storage, "Supabase Storage", "buckets, objects", "avatars, attachments")
+  Container(rt, "Supabase Realtime", "broadcast channels", "query invalidations\n(@op/realtime)")
+  ContainerDb(redis, "Redis", "@op/cache")
+}
+
+System_Ext(twilio, "Twilio", "SMS / WhatsApp")
+System_Ext(resend, "Resend", "email")
+System_Ext(providers, "DeepL / Checkstep /\nTipTap / Google", "per-feature providers")
+System_Ext(posthog, "PostHog")
+System_Ext(inngest, "Inngest", "scheduling + retries")
+
+Rel(member, web, "uses", "browser")
+Rel(web, api, "tRPC over HTTP")
+Rel(web, auth, "signs in")
+Rel(web, rt, "subscribes")
+Rel(api, pg, "reads, writes,\noutbox inserts")
+Rel(api, redis, "caches")
+Rel(api, storage, "signed upload URLs")
+Rel(api, rt, "broadcasts invalidations")
+Rel(api, providers, "feature calls")
+Rel(twilio, api, "webhooks")
+Rel(resend, api, "webhooks")
+Rel(inngest, worker, "invokes, retries")
+Rel(worker, pg, "sweeps outbox,\nwrites notifications")
+Rel(worker, resend, "sends email")
+Rel(worker, twilio, "sends SMS")
+Rel(api, posthog, "@op/logging")
+Rel(worker, posthog, "@op/logging")
+@enduml
