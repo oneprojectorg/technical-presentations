@@ -1,0 +1,46 @@
+@startuml
+!include <C4/C4_Component>
+skinparam backgroundColor transparent
+HIDE_STEREOTYPE()
+
+UpdateElementStyle("component", $bgColor="#D7EBEF", $fontColor="#142426", $borderColor="#387582")
+UpdateElementStyle("container", $bgColor="#FAFBFB", $fontColor="#9AA3AF", $borderColor="#DEE0E1")
+UpdateElementStyle("external_system", $bgColor="#FAFBFB", $fontColor="#9AA3AF", $borderColor="#DEE0E1")
+UpdateBoundaryStyle($fontColor="#142426", $borderColor="#387582")
+skinparam ArrowColor #387582
+skinparam ArrowFontColor #142426
+
+Container(web, "Web app", "apps/app", "tRPC client")
+System_Ext(hooks, "Twilio / Resend /\nCheckstep", "webhooks")
+
+Container_Boundary(api, "API server (apps/api + @op/api + @op/common)") {
+  Component(routers, "tRPC routers", "services/api/src/routers", "account, decision, posts,\nprofile, organization, ...;\nencoders + pagination")
+  Component(webhooks, "Webhook handlers", "services/api/src", "Twilio inbound + status,\nCheckstep verdicts")
+  Component(services, "Service layer", "@op/common services/*", "one op per file:\ndecision, posts, notification,\nsms, moderation, translation")
+  Component(access, "Authorization", "access-zones", "assertAccess: roles ANDed\nagainst zone bitfields")
+  Component(events, "Events catalog", "@op/events", "typed events; outbox row\nin the domain transaction")
+  Component(dbc, "Data access", "@op/db", "Drizzle schema, relations,\ntransactions, locks")
+  Component(rtpub, "Realtime publisher", "@op/realtime", "channel broadcasts\nafter mutations")
+  Component(cache, "Cache", "@op/cache", "Redis")
+  Component(logging, "Logging", "@op/logging", "OTel logs")
+}
+
+ContainerDb(pg, "Postgres", "Supabase")
+ContainerDb(redis, "Redis")
+Container(rt, "Supabase Realtime")
+System_Ext(posthog, "PostHog")
+
+Rel(web, routers, "tRPC")
+Rel(hooks, webhooks, "HTTP POST")
+Rel(routers, services, "calls ops")
+Rel(webhooks, services, "calls ops")
+Rel(services, access, "asserts first")
+Rel(services, dbc, "queries in transactions")
+Rel(services, events, "emits via outbox")
+Rel(services, rtpub, "invalidates queries")
+Rel(services, cache, "reads through")
+Rel(dbc, pg, "SQL")
+Rel(cache, redis, "")
+Rel(rtpub, rt, "broadcast API")
+Rel(logging, posthog, "ships records")
+@enduml
