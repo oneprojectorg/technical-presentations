@@ -142,15 +142,21 @@ pnpm w:workflows assistant:cli \
   --email ivan@oneproject.org --decision sms-voting-test
 ```
 
-# The commands today
+# Demo: the whole flow
 
-- `SHOW` — the decisions you belong to; `SHOW <slug>` — one decision.
-- `VOTE` — start voter registration; then a street address, then `AGREE`.
-- `PROPOSALS` / `MORE` — browse the ballot; a proposal's number picks it.
-- `INFO <number>` — one proposal; `LIST` — your draft in rank order.
-- `DONE` — review; `SUBMIT` — cast the ballot.
-- Anything else — the reply says it was not understood and names the commands for the line.
-- `STOP` — unsubscribe.
+Text each line in order.
+
+1. Any first text — auto join: a confirmed account, a welcome with the Terms and STOP.
+2. `SHOW` — the decisions you belong to.
+3. `VOTE` — start voter registration; the system asks for your address.
+4. `90 W Broad St, Columbus, OH 43215` — City Hall; resolves to District 7.
+5. `AGREE` — affirm the attestation; the reply confirms your budget.
+6. `PROPOSALS` — the first page of your district ballot; `MORE` — the next page.
+7. `INFO <number>` — one proposal's title, cost, and summary.
+8. Text a proposal's number — adds it to your ballot.
+9. `LIST` — your draft in rank order, with the unspent amount.
+10. `DONE` — review the full ballot.
+11. `SUBMIT` — cast it.
 
 # Demo: query the state
 
